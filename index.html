@@ -4698,7 +4698,7 @@ function developmentResources(ctx) {
     hubState.page='guides';hubState.nativeReview=false;query('#swg-hub-workspace')?.remove();hubSetVisualState();
     closeOwnedModal();developmentWorkspace.active=true;developmentWorkspace.guideId=id;
     mountDevelopmentWorkspace(true);
-    const menu=query('.mobile-menu-button');if(menu?.getAttribute('aria-expanded')==='true')menu.click();
+    hubDismissMobileMenu();
     patchHubShell();
     const title=query('#swg-development-workspace h1');title?.focus({preventScroll:true});query('#swg-development-workspace .swg-hub-breadcrumb')?.scrollIntoView({block:'start',behavior:'auto'});
   }
@@ -4946,6 +4946,16 @@ function developmentResources(ctx) {
     if (side === 'left') left = area.left - gap - size.width;
     if (side === 'below') top = area.bottom + gap;
     if (side === 'above') top = area.top - gap - size.height;
+    // Keep Next in a predictable spot as the spotlight moves down the menu.
+    if (dialog.dataset.navigation === 'true' && target.closest('.sidebar')) {
+      if (vertical(side)) {
+        top = side === 'below' ? bounds.bottom - size.height : bounds.top;
+      } else {
+        const drawer = target.closest('.sidebar').getBoundingClientRect();
+        if (side === 'right' && drawer.right + gap + size.width <= bounds.right) left = drawer.right + gap;
+        top = clamp(viewport.top + height * .65 - size.height, bounds.top, bounds.bottom - size.height);
+      }
+    }
     card.style.left = left + 'px';
     card.style.top = top + 'px';
 
@@ -5154,36 +5164,38 @@ function developmentResources(ctx) {
   const hubTourPreference = 'swg-competency-hub:tour-seen:v1';
   let checkedTourPreference = false;
   const tourDestinations = [
-    {page: 'home', text: 'Follow the arrows to learn where to click. Use Next to stay on the tour, or select a highlighted control to leave the tour and try it.', example: 'Preparing for a one-on-one? Start with Leadership & Coaching.'},
-    {page: 'model', text: 'See which competencies apply to each employee group and how expectations change with the scope of a role.', example: 'A new People Leader uses the five shared competencies plus three leadership competencies.'},
-    {page: 'guides', text: 'Open Competency Guides from the navigation menu to browse the competencies. Choose a guide when you want specific behaviors or development ideas.', example: 'For a conversation about shift handoffs, look for Communicates Effectively.'},
-    {page: 'guides', catalog: 'search', title: 'Find a competency', text: 'Search for a competency by name or a word in its definition. The cards below show which competencies apply to each employee group.', example: 'Try “communication,” or use Choose a competency to see the full list.'},
-    {page: 'guides', catalog: 'example', title: 'Communicates Effectively', text: 'Open a card or use Choose a competency to enter a guide. We’ll follow one shift handoff through all four sections of Communicates Effectively.', example: 'The other nine guides use the same layout, with behaviors and resources specific to each competency.'},
-    ...competencyLessonSteps,
-    {page: 'leadership', text: 'Explore examples by leadership level to prepare for a coaching or development conversation.', example: 'Before discussing a missed handoff, identify what happened and one change to try on the next shift.'},
-    {page: 'plans', text: 'Build a plan around one behavior. Record what you’ll practice and when you’ll check progress. Download or print your plan before you close the hub.', example: 'Send a recap after the next two handoffs, then ask a teammate what was clearer.'},
-    {page: 'resources', text: 'Find the right contact when you need help with learning, coaching, or an HR question.', example: 'Contact Talent Development for learning opportunities or your HR Business Partner for help preparing a performance conversation.'},
-    {page: 'performance', text: 'Check how behavior ratings work and what goes into the required Overall Summary before preparing a review for Oracle.', example: 'Look up the rating scale for the employee’s role before selecting any stars.'},
-    {review: 'team', title: 'Team reviews', text: 'Choose an employee to open their review. Use examples from the review period to rate the behaviors that apply to their role.', example: 'When reviewing communication, consider how the employee kept teammates informed during a schedule change.'},
-    {review: 'preview', title: 'Review preview & export', text: 'Open a completed review to check the final rating and download a Word copy. Enter and submit the official appraisal in Oracle.', example: 'Compare the Overall Summary with the examples you documented before downloading the review.'},
-    {review: 'guide', title: 'Leader Guide', text: 'Search the guide when you need help with a particular part of a review or coaching conversation.', example: 'Search for “approval” when you’re ready to check what happens after you submit in Oracle.'}
+    {page: 'home', text: 'Home brings your guides and tools together. Use Next or the arrow keys to look around, or select a highlighted control to leave the tour and use it.', example: 'Preparing for a one-on-one? Start with Leadership & Coaching.'},
+    {page: 'model', text: 'Check which competencies apply to a role before you set expectations or prepare feedback.', example: 'Everyone shares five competencies. People Leaders add three, and Senior Leaders add two more.'},
+    {page: 'guides', text: 'Choose a competency to see its behaviors, build a plan, or find resources. All ten guides use the same four tabs.', example: 'Open Communicates Effectively when you want to give specific feedback after a shift handoff.'},
+    {page: 'leadership', text: 'Prepare for a coaching conversation with examples that match the leader’s scope of responsibility.', example: 'Before a check-in, choose one thing you observed and one question to ask.'},
+    {page: 'plans', text: 'Turn one behavior into a practice activity and a check-in date. Download or print your plan before you close the hub.', example: 'Try a written recap for two handoffs, then ask a teammate what became clearer.'},
+    {page: 'resources', text: 'Find learning opportunities through Talent Development and support for coaching conversations through your HR Business Partner.', example: 'If you’re unsure where an HR question belongs, start with AskHR.'},
+    {page: 'performance', text: 'Prepare team reviews, check a completed review, or open the Leader Guide. Enter and submit the official appraisal in Oracle.', example: 'Use Review preview & export to check the Overall Summary before downloading the Word document.'}
   ];
-
+  const reviewTopics = [
+    {page: 'performance', review: 'team', title: 'Team reviews', text: 'Open an employee’s review to rate the behaviors that apply to their role.', example: 'Use an example from the review period to support your feedback.'},
+    {page: 'performance', review: 'preview', title: 'Review preview & export', text: 'Check a completed review and download a Word copy before entering it in Oracle.', example: 'Compare the Overall Summary with the examples you documented.'},
+    {page: 'performance', review: 'guide', title: 'Leader Guide', text: 'Search the guide for help with a review or coaching conversation.', example: 'Search for “approval” to check what happens after submission.'}
+  ];
   const tourSectionNames = {
     overview: 'Overview', stages: 'By Stage of Contribution', plan: 'Development Plan', resources: 'Resource Library'
   };
+  const guideChapters = Object.keys(tourSectionNames).map(tab => competencyLessonSteps.find(step => step.tab === tab));
 
   function startHubTour(scope = 'hub') {
     if (query('#swg-hub-tour')) return;
     const isLeader = leaderAccessAllowed();
-    const guideOnly = scope === 'competency';
-    const steps = guideOnly ? competencyLessonSteps : (isLeader ? tourDestinations : tourDestinations.filter(step => !step.review));
-    const historyOfSteps = [];
+    const standaloneGuide = scope === 'competency';
+    let inGuide = standaloneGuide, hubIndex = 0;
+    let guideTopic = guideChapters[0], reviewTopic = null;
+    const currentStep = () => inGuide ? guideTopic : reviewTopic || tourDestinations[hubIndex];
+    const currentIndex = () => inGuide ? guideChapters.findIndex(step => step.tab === guideTopic.tab) : hubIndex;
+    const stepCount = () => inGuide ? guideChapters.length : tourDestinations.length;
     const dialog = document.createElement('dialog');
     dialog.id = 'swg-hub-tour';
     dialog.dataset.swgOwned = 'true';
     dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-label', guideOnly ? 'Competency guide tour' : 'Competency Hub tour');
+    dialog.setAttribute('aria-label', inGuide ? 'Competency guide tour' : 'Competency Hub tour');
     dialog.innerHTML = `
       <button class="tour-spotlight" data-tour-control="try" type="button"></button>
       <svg class="tour-pointer" aria-hidden="true" focusable="false">
@@ -5201,18 +5213,16 @@ function developmentResources(ctx) {
             <div class="tour-example" id="swg-tour-example"><strong>Example</strong><p></p></div>
             <button class="tour-peek" data-tour-control="peek" type="button" hidden>See inside</button>
             <div class="tour-lesson-nav" hidden>
-              <label for="swg-tour-section">Tour section</label>
-              <select class="tour-section-select" id="swg-tour-section">
-                ${Object.entries(tourSectionNames).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}
-                ${guideOnly ? '' : '<option value="hub">Continue hub tour</option>'}
-              </select>
+              <label for="swg-tour-section">Show me</label>
+              <select class="tour-section-select" id="swg-tour-section"></select>
             </div>
           </div>
         </div>
+        <span class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
         <div class="tour-footer">
           <button type="button" data-tour-control="skip">Skip tour</button>
-          <button type="button" data-tour-control="back">Back</button>
-          <button type="button" data-tour-control="next">Next</button>
+          <button type="button" aria-keyshortcuts="ArrowLeft" title="Back (left arrow)" data-tour-control="back">Back</button>
+          <button type="button" aria-keyshortcuts="ArrowRight" title="Next (right arrow)" data-tour-control="next">Next</button>
         </div>
       </div>`;
     document.body.append(dialog);
@@ -5227,7 +5237,7 @@ function developmentResources(ctx) {
     const chapterPicker = query('.tour-section-select', dialog);
     const events = new AbortController();
     let copyTransition = null;
-    let index = 0, frame = 0;
+    let frame = 0, pickerMode = '';
     let inside = false, highlighted = null, reveal = true;
     let layoutDirty = true, lastBounds = null;
 
@@ -5237,20 +5247,15 @@ function developmentResources(ctx) {
       if (inside && step.review === 'guide') return query('#swg-guide-search');
       if (step.review) return query(`#swg-hub-workspace [data-hub-review="${step.review}"]`);
       if (step.lesson) return competencyLessonTarget(step);
-      if (step.catalog === 'search') return query('#swg-development-search');
-      if (step.catalog === 'example') {
-        const card = query('#swg-development-workspace [data-development-catalog-id="communicates-effectively"]');
-        return card?.getClientRects().length ? card : query('#swg-development-topic');
-      }
       if (step.page === 'guides') return query('#swg-development-sidebar .swg-dev-nav-open');
       return query(`.swg-hub-nav-button[data-hub-route="${step.page}"]`);
     }
 
     function arrange() {
       if (!dialog.open) return;
-      const step = steps[index];
+      const step = currentStep();
       const menu = query('.mobile-menu-button');
-      const drawerNeeded = !step.review && !step.tab && !step.catalog && !!menu?.getClientRects().length;
+      const drawerNeeded = !inGuide && !step.review && !!menu?.getClientRects().length;
       if (menu && drawerNeeded !== (menu.getAttribute('aria-expanded') === 'true')) {
         menu.click();
         reveal = true;
@@ -5308,77 +5313,123 @@ function developmentResources(ctx) {
     window.visualViewport?.addEventListener('resize', onResize, {signal: events.signal});
     window.visualViewport?.addEventListener('scroll', queueArrange, {passive: true, signal: events.signal});
 
+    const optionFor = step => guideChapters.includes(step) ? step.tab : 'topic-' + competencyLessonSteps.indexOf(step);
+    function showTopicPicker(mode) {
+      chapterNav.hidden = !mode;
+      if (!mode) return;
+      const key = mode === 'guide' ? 'guide:' + guideTopic.tab : mode;
+      if (pickerMode !== key) {
+        chapterPicker.replaceChildren();
+        if (mode === 'guide') {
+          const chapters = document.createElement('optgroup');
+          chapters.label = 'Guide tabs';
+          for (const chapter of guideChapters) chapters.append(new Option(chapter.title, chapter.tab));
+          const details = document.createElement('optgroup');
+          details.label = 'In this tab';
+          for (const step of competencyLessonSteps.filter(item => item.tab === guideTopic.tab && !guideChapters.includes(item))) {
+            details.append(new Option(step.title, optionFor(step)));
+          }
+          chapterPicker.append(chapters, details);
+        } else {
+          chapterPicker.add(new Option('Performance Reviews', ''));
+          for (const item of reviewTopics) chapterPicker.add(new Option(item.title, item.review));
+        }
+        pickerMode = key;
+      }
+      chapterPicker.value = mode === 'guide' ? optionFor(guideTopic) : reviewTopic?.review || '';
+    }
+
     function displayStep() {
-      const step = steps[index];
-      const keepOpen = dialog.open && step.lesson && !query('#swg-owned-modal');
-      if (dialog.open && !keepOpen) dialog.close();
+      const step = currentStep(), index = currentIndex(), total = stepCount();
+      const alreadyOpen = dialog.open;
+      const previousFocus = document.activeElement;
+      dialog.dataset.navigation = String(!inGuide && !step.review);
+      dialog.setAttribute('aria-label', inGuide ? 'Competency guide tour' : 'Competency Hub tour');
       if (step.lesson) openCompetencyLessonStep(step);
       else if (inside && step.review === 'team') hubOpenTeam();
       else if (inside && step.review === 'preview') openOracleHandoff();
       else if (inside && step.review === 'guide') openTraining();
-      else if (step.review) hubNavigate('performance');
+      else if (step.review && (hubState.page !== 'performance' || hubState.nativeReview || query('#swg-owned-modal'))) hubNavigate('performance');
       else if (step.page !== hubState.page || hubState.nativeReview || query('#swg-owned-modal') ||
         (step.page === 'guides' && developmentWorkspace.guideId)) hubNavigate(step.page);
 
       let description = step.text;
       let example = step.example;
-      let context = step.lesson ? 'Communicates Effectively' : step.catalog ? 'Competency Guides' :
+      const context = step.lesson ? 'Communicates Effectively' :
         step.review ? 'Performance Reviews' : 'Navigation menu';
       if (step.page === 'home' && query('.mobile-menu-button')?.getClientRects().length) {
-        description = 'Open the menu in the upper-left corner to find Home and the other sections. Use Next to follow the arrows, or tap a highlighted control to leave the tour and try it.';
+        description = 'The upper-left menu holds all seven sections. Tap Next for a quick look around, or tap a highlighted control to leave the tour and use it.';
       } else if (!isLeader && step.page === 'performance') {
         description = 'This page explains who can prepare team reviews. For questions about your own review, start with your leader.';
         example = 'Choose an example from a competency guide to discuss at your next review conversation.';
       } else if (inside && step.review === 'team') {
-        context = 'Team reviews';
         description = 'Use the review button beside an employee’s name to open their review. Check the name before entering ratings or feedback.';
       } else if (inside && step.review === 'preview') {
-        context = 'Review preview';
         const hasReview = !!query('#swg-completed-reviews [data-swg-action="open-final-review"]');
         description = hasReview ? 'Select a completed review to check its ratings, read the summary, and download the Word document.' :
           'Completed reviews appear here. When the list is empty, Go to team reviews takes you back to prepare one.';
       } else if (inside && step.review === 'guide') {
-        context = 'Leader Guide';
         description = 'Use the search box to jump to guidance for the part of the review or coaching conversation you’re working on.';
       }
       const title = step.title || HUB_PAGES[step.page];
       heading.textContent = title;
-      heading.setAttribute('aria-label', `${title}. Step ${index + 1} of ${steps.length}`);
+      heading.setAttribute('aria-label', `${title}. Step ${index + 1} of ${total}`);
       query('.tour-context', dialog).textContent = context;
-      query('.tour-counter', dialog).textContent = `${index + 1} / ${steps.length}`;
-      query('.tour-fill', dialog).style.width = `${100 * (index + 1) / steps.length}%`;
+      query('.tour-counter', dialog).textContent = `${index + 1} / ${total}`;
+      query('.tour-fill', dialog).style.width = `${100 * (index + 1) / total}%`;
       query('#swg-tour-description', dialog).textContent = description;
       query('.tour-example p', dialog).textContent = example;
-      peek.hidden = !step.review;
-      peek.textContent = inside ? 'Show where to open it' : 'See inside';
-      back.hidden = !historyOfSteps.length;
-      chapterNav.hidden = !step.lesson;
-      if (step.lesson) chapterPicker.value = step.tab;
-      next.textContent = index === steps.length - 1 ? 'Finish tour' : 'Next';
+      peek.hidden = !!(inGuide || (step.page !== 'guides' && !step.review));
+      peek.textContent = step.page === 'guides' ? 'Explore the four guide tabs' :
+        inside ? 'Show where to open it' : 'See inside';
+      back.hidden = index === 0;
+      query('[data-tour-control="skip"]', dialog).textContent = inGuide && !standaloneGuide ? 'Back to hub tour' : 'Skip tour';
+      showTopicPicker(inGuide ? 'guide' : step.page === 'performance' && isLeader ? 'review' : '');
+      const last = index === total - 1;
+      next.textContent = last && inGuide && !standaloneGuide ? 'Continue hub tour' : last ? 'Finish tour' : 'Next';
       query('.tour-content', dialog).scrollTop = 0;
       reveal = true;
       lastBounds = null;
       if (!dialog.open) dialog.showModal();
-      if (keepOpen && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (alreadyOpen && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         copyTransition?.cancel();
         copyTransition = query('.tour-body', dialog).animate([{opacity: .78}, {opacity: 1}], {duration: 130, easing: 'ease-out'});
       }
-      heading.focus({preventScroll: true});
+      if (alreadyOpen && [next, back, chapterPicker].includes(previousFocus) &&
+          previousFocus.getClientRects().length) {
+        previousFocus.focus({preventScroll: true});
+        query('[role="status"]', dialog).textContent = `${title}. Step ${index + 1} of ${total}. ${description}`;
+      } else {
+        heading.focus({preventScroll: true});
+      }
       arrange();
       queueArrange();
     }
 
-    function goTo(destination) {
-      if (destination < 0 || destination >= steps.length || destination === index) return;
-      historyOfSteps.push(index);
-      index = destination;
+    function resumeHub(advance) {
+      inGuide = false;
+      inside = false;
+      if (advance) hubIndex++;
+      displayStep();
+    }
+    function move(direction) {
+      const destination = currentIndex() + direction;
+      if (destination < 0) return;
+      if (destination >= stepCount()) {
+        if (inGuide && !standaloneGuide) resumeHub(true);
+        else leaveTour(true);
+        return;
+      }
+      if (inGuide) guideTopic = guideChapters[destination];
+      else { hubIndex = destination; reviewTopic = null; }
       inside = false;
       displayStep();
     }
     chapterPicker.addEventListener('change', () => {
-      const destination = chapterPicker.value === 'hub' ? steps.findIndex(step => step.page === 'leadership')
-        : steps.findIndex(step => step.lesson && step.tab === chapterPicker.value);
-      goTo(destination);
+      if (inGuide) guideTopic = competencyLessonSteps.find(step => optionFor(step) === chapterPicker.value) || guideTopic;
+      else reviewTopic = reviewTopics.find(step => step.review === chapterPicker.value) || null;
+      inside = false;
+      displayStep();
     });
 
     function leaveTour(finished, useTarget = false) {
@@ -5392,45 +5443,56 @@ function developmentResources(ctx) {
       dialog.remove();
       document.documentElement.classList.remove('swg-tour-running');
       if (useTarget && target?.isConnected) {
-        if (steps[index].readOnly && !target.hasAttribute('tabindex') && target.tabIndex < 0) {
+        if (currentStep().readOnly && !target.hasAttribute('tabindex') && target.tabIndex < 0) {
           target.setAttribute('tabindex', '-1');
           target.addEventListener('blur', () => target.removeAttribute('tabindex'), {once: true});
         }
         target.focus({preventScroll: true});
-        if (!steps[index].readOnly) target.click();
+        if (!currentStep().readOnly) target.click();
         return;
       }
-      hubDismissMobileMenu();
-      if (finished && guideOnly) hubOpenGuide('communicates-effectively', 'overview');
-      else if (finished) hubNavigate('home');
+      if (finished && !standaloneGuide) hubNavigate('home');
+      else hubDismissMobileMenu();
       const destination = query('#swg-owned-modal .modal-close') || query('.swg-dev-tabs [aria-pressed="true"]') ||
         query('#swg-hub-workspace h1, #swg-development-workspace h1, .team-list button.button-primary') || target;
       destination?.focus({preventScroll: true});
     }
     dialog.addEventListener('click', event => {
       const action = event.target.closest('[data-tour-control]')?.dataset.tourControl;
-      if (action === 'skip') leaveTour(false);
+      if (action === 'skip' && inGuide && !standaloneGuide) resumeHub(false);
+      else if (action === 'skip') leaveTour(false);
       else if (action === 'try') leaveTour(false, true);
-      else if (action === 'peek') { inside = !inside; displayStep(); }
-      else if (action === 'next' && index === steps.length - 1) leaveTour(true);
-      else if (action === 'next') goTo(index + 1);
-      else if (action === 'back' && historyOfSteps.length) {
-        index = historyOfSteps.pop();
-        inside = false;
+      else if (action === 'peek') {
+        if (!inGuide && currentStep().page === 'guides') {
+          inGuide = true;
+          guideTopic = guideChapters[0];
+        } else inside = !inside;
         displayStep();
-      }
+      } else if (action === 'next') move(1);
+      else if (action === 'back') move(-1);
     });
     dialog.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        leaveTour(false);
+        if (inGuide && !standaloneGuide) resumeHub(false);
+        else leaveTour(false);
+      } else if (['ArrowLeft', 'ArrowRight'].includes(event.key) &&
+          !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+          !event.target.closest('select, input, textarea, [contenteditable="true"]')) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) move(event.key === 'ArrowRight' ? 1 : -1);
       }
     });
-    dialog.addEventListener('cancel', event => { event.preventDefault(); leaveTour(false); });
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      if (inGuide && !standaloneGuide) resumeHub(false);
+      else leaveTour(false);
+    });
     displayStep();
     frame = requestAnimationFrame(followTarget);
-    if (guideOnly) return;
+    if (standaloneGuide) return;
     try { window.localStorage.setItem(hubTourPreference, '1'); } catch {
       try { window.sessionStorage.setItem(hubTourPreference, '1'); } catch {}
     }
@@ -5512,7 +5574,7 @@ function hubResourcesPage() {
     return `${hubHero('','Performance Reviews','Rate the behaviors for the employee’s role, document examples, and prepare a review for Oracle.')}<section class="swg-hub-panel swg-hub-page-panel"><h2>Review workspace</h2><div class="swg-hub-topic-list swg-hub-review-cards"><button type="button" class="swg-hub-topic-row" data-hub-review="team"><div><h3>Team reviews</h3><p>Open an employee’s review and complete the behavior ratings and add optional competency comments.</p></div><span aria-hidden="true">›</span></button><button type="button" class="swg-hub-topic-row" data-hub-review="preview"><div><h3>Review preview & export</h3><p>Check completed reviews, adjust the final overall rating, and download the Word document.</p></div><span aria-hidden="true">›</span></button><button type="button" class="swg-hub-topic-row" data-hub-review="guide"><div><h3>Leader Guide</h3><p>Review instructions, coaching guidance, Oracle steps, and common questions.</p></div><span aria-hidden="true">›</span></button></div></section><section class="swg-hub-panel swg-hub-page-panel swg-hub-review-note"><h2>Rating guidance</h2><p>Each competency is calculated from its individual behavior ratings. The overall calculated rating uses every individual behavior rating across the review, then rounds to a whole star. Competency ratings are read-only; the final overall manager rating can be adjusted.</p><p>Competency comments are optional. The Overall Summary is required.</p>${hubScale(FOUR_POINT,'Four-point scale · Non-Exempt Traditional, Exempt, and leaders')}${hubScale(TWO_POINT,'Two-point scale · Non-Exempt Step (NXS)')}</section><aside class="swg-oracle-submit-note swg-hub-oracle-callout"><div><strong>The final step happens in Oracle.</strong><p>Paste your review into Oracle, select <b>Submit</b>, and confirm it was routed for approval. Downloading a review does not submit it.</p></div><button type="button" class="button button-secondary" data-final-action="oracle" aria-haspopup="dialog">Finish in Oracle ${icon('arrow',16)}</button></aside>`;
   }
   function renderHubPage() {return (hubState.page==='home'?hubHome:hubState.page==='model'?hubModelPage:hubState.page==='plans'?hubPlansPage:hubState.page==='resources'?hubResourcesPage:hubState.page==='leadership'?hubLeadershipPage:hubPerformancePage)();}
-  function hubDismissMobileMenu() {const menu=query('.mobile-menu-button');if(menu?.getAttribute('aria-expanded')==='true')menu.click();}
+  function hubDismissMobileMenu() {if(query('#swg-hub-tour[data-navigation="true"]'))return;const menu=query('.mobile-menu-button');if(menu?.getAttribute('aria-expanded')==='true')menu.click();}
   function hubScrollToTitle() {const workspace=query('#swg-hub-workspace'),hero=query('.swg-hub-hero',workspace);query('h1',hero)?.focus({preventScroll:true});(query('.swg-hub-breadcrumb',workspace)||hero)?.scrollIntoView({block:'start',behavior:'auto'});}
   function hubSetVisualState() {
     document.documentElement.classList.toggle('swg-hub-page-active',hubState.page!=='guides'&&!hubState.nativeReview);
